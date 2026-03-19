@@ -32,6 +32,7 @@ import * as z from "zod";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useCriarPlanoMensal } from "@/hooks/mutations/plano-mutation";
+import { useRouter } from "next/navigation";
 
 // Schema Zod baseado na tabela planosMensais
 const planoMensalSchema = z.object({
@@ -52,6 +53,7 @@ type PlanoMensalFormData = z.infer<typeof planoMensalSchema>;
 export default function DialogAdicionarPlan() {
   const [open, setOpen] = useState(false);
   const criarPlanoMensal = useCriarPlanoMensal();
+  const router = useRouter();
 
   const form = useForm<PlanoMensalFormData>({
     resolver: zodResolver(planoMensalSchema),
@@ -80,6 +82,7 @@ export default function DialogAdicionarPlan() {
       toast.success("Plano mensal criado com sucesso!");
       form.reset();
       setOpen(false);
+      router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Erro ao criar plano mensal");
     }

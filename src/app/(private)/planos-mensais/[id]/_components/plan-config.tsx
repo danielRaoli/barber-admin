@@ -11,6 +11,7 @@ import { Service } from "@/lib/types";
 import { Plus, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 interface PlanConfigProps{
     plano: PlanoMensalComServicos;
@@ -30,6 +31,7 @@ export interface ServicoMensal {
 }
 
 export default function PlanConfig({ plano, servicos }: PlanConfigProps) {
+  const router = useRouter();
      const [formData, setFormData] = useState({
     nome: plano.nome,
     descricao: plano.descricao || "",
@@ -62,12 +64,22 @@ export default function PlanConfig({ plano, servicos }: PlanConfigProps) {
     setHasChanges(changed);
   }, [formData, plano]);
 
-  // Simular busca de serviços mensais (seria necessário implementar a action)
+  // Sincronizar os serviços mensais vindos do servidor
   useEffect(() => {
-    // Aqui você implementaria a busca dos serviços mensais do plano
-    // Por enquanto, deixo vazio
-    setServicosMensais([]);
-  }, [plano.id]);
+    setServicosMensais(
+      (plano.servicosMensais || []).map((servicoMensal) => ({
+        id: servicoMensal.id,
+        servicoId: servicoMensal.servicoId,
+        planoMensalId: servicoMensal.planoMensalId,
+        quantidadePermitida: servicoMensal.quantidadePermitida,
+        servico: {
+          id: servicoMensal.servico.id,
+          nome: servicoMensal.servico.nome,
+          preco: servicoMensal.servico.preco,
+        },
+      }))
+    );
+  }, [plano.id, plano.servicosMensais]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
@@ -87,6 +99,7 @@ export default function PlanConfig({ plano, servicos }: PlanConfigProps) {
         categoria: formData.categoria as "basico" | "premium" | "plus",
       });
       toast.success("Plano atualizado com sucesso!");
+      router.refresh();
     } catch (error) {
       console.error("Erro ao salvar plano:", error);
     }
@@ -99,15 +112,37 @@ export default function PlanConfig({ plano, servicos }: PlanConfigProps) {
     }
 
     try {
-      await criarServicoMensalMutation.mutateAsync({
+      const novoServicoMensal = await criarServicoMensalMutation.mutateAsync({
         servicoId: parseInt(newServicoData.servicoId),
         planoMensalId: plano.id,
         quantidadePermitida: parseInt(newServicoData.quantidadePermitida),
       });
+
+      const servicoSelecionado = servicos.find(
+        (servico) => servico.id === parseInt(newServicoData.servicoId)
+      );
+
+      if (servicoSelecionado) {
+        setServicosMensais((prev) => [
+          ...prev,
+          {
+            id: novoServicoMensal.id,
+            servicoId: novoServicoMensal.servicoId,
+            planoMensalId: novoServicoMensal.planoMensalId,
+            quantidadePermitida: novoServicoMensal.quantidadePermitida,
+            servico: {
+              id: servicoSelecionado.id,
+              nome: servicoSelecionado.nome,
+              preco: servicoSelecionado.preco,
+            },
+          },
+        ]);
+      }
       
       setNewServicoData({ servicoId: "", quantidadePermitida: "1" });
       setIsDialogOpen(false);
       toast.success("Serviço adicionado ao plano!");
+      router.refresh();
     } catch (error) {
       console.error("Erro ao adicionar serviço:", error);
     }
@@ -119,7 +154,15 @@ export default function PlanConfig({ plano, servicos }: PlanConfigProps) {
         id: servicoMensal.id,
         quantidadePermitida: novaQuantidade,
       });
+      setServicosMensais((prev) =>
+        prev.map((item) =>
+          item.id === servicoMensal.id
+            ? { ...item, quantidadePermitida: novaQuantidade }
+            : item
+        )
+      );
       toast.success("Serviço mensal atualizado!");
+      router.refresh();
     } catch (error) {
       console.error("Erro ao atualizar serviço mensal:", error);
     }
