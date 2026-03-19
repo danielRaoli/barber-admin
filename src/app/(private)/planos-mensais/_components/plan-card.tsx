@@ -7,6 +7,9 @@ import { PlanoMensalComServicos } from "@/actions/planos-actions";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { useRemoverPlanoMensal } from "@/hooks/mutations/plano-mutation";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 interface PlanCardProps {
   plano: PlanoMensalComServicos;
@@ -15,6 +18,22 @@ interface PlanCardProps {
 
 
 export default function PlanCard({ plano }: PlanCardProps) {
+  const removerPlanoMensal = useRemoverPlanoMensal();
+  const router = useRouter();
+
+  const handleRemovePlano = async () => {
+    const confirmed = window.confirm(`Tem certeza que deseja remover o plano "${plano.nome}"?`);
+    if (!confirmed) return;
+
+    try {
+      await removerPlanoMensal.mutateAsync(plano.id);
+      toast.success("Plano mensal removido com sucesso!");
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erro ao remover plano mensal");
+    }
+  };
+
   return <>
     <Card className="w-full">
       <CardHeader className="">
@@ -49,7 +68,11 @@ export default function PlanCard({ plano }: PlanCardProps) {
           Editar
           <Pen className="w-4 h-4" />
         </Link>
-        <Button className="bg-red-500 text-white flex-1 rounded-md px-4 py-2 flex items-center gap-2">
+        <Button
+          onClick={handleRemovePlano}
+          disabled={removerPlanoMensal.isPending}
+          className="bg-red-500 text-white flex-1 rounded-md px-4 py-2 flex items-center gap-2"
+        >
           Remover
           <Trash className="w-4 h-4" />
         </Button>
@@ -58,4 +81,3 @@ export default function PlanCard({ plano }: PlanCardProps) {
   </>
 
 }
-

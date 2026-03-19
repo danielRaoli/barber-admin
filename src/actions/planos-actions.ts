@@ -102,6 +102,7 @@ export async function criarPlanoMensalAction(data: CriarPlanoMensalData): Promis
         barbeariaId: 1
       }).returning()
 
+    revalidatePath("/planos-mensais")
 
 
     return {
@@ -234,6 +235,9 @@ export async function editarPlanoMensalAction(data: EditarPlanoMensalData): Prom
         .where(eq(planosMensais.id, data.id))
         .returning()
 
+    revalidatePath("/planos-mensais")
+    revalidatePath(`/planos-mensais/${data.id}`)
+
     return {
       success: true,
       message: "Plano mensal atualizado com sucesso!",
@@ -287,7 +291,8 @@ export async function removerPlanoMensalAction(id: number): Promise<PlanoMensalR
       .returning()
 
     // Revalidar as páginas que podem mostrar planos mensais
-    revalidatePath("/planos")
+    revalidatePath("/planos-mensais")
+    revalidatePath("/planos-mensais/[id]", "page")
     revalidatePath("/agendamentos")
 
     return {
@@ -441,7 +446,8 @@ export async function criarServicoMensalAction(data: CriarServicoMensalData): Pr
     }).returning()
 
     // Revalidar as páginas que podem mostrar serviços mensais
-    revalidatePath("/planos")
+    revalidatePath("/planos-mensais")
+    revalidatePath(`/planos-mensais/${data.planoMensalId}`)
     revalidatePath("/agendamentos")
 
     return {
@@ -503,7 +509,7 @@ export async function atualizarServicoMensalAction(data: AtualizarServicoMensalD
       .returning()
 
     // Revalidar as páginas que podem mostrar serviços mensais
-    revalidatePath("/planos")
+    revalidatePath("/planos-mensais")
     revalidatePath("/agendamentos")
 
     return {
